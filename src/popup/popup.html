@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediaConnect</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Now Playing Card -->
+    <div id="now-playing" class="card">
+      <div id="artwork-bg" class="artwork-bg"></div>
+      <div id="artwork-img" class="artwork-img"></div>
+      <div id="track-info" class="track-info">
+        <div id="title" class="title">Nothing playing</div>
+        <div id="artist" class="artist">Open SoundCloud or YouTube to get started</div>
+      </div>
+      <div id="progress-container" class="progress-container">
+        <progress id="progress" value="0" max="100"></progress>
+        <span id="time-current" class="time-current">--:--</span>
+        <span id="time-total" class="time-total">--:--</span>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div id="controls" class="controls">
+      <button id="btn-prev" class="ctrl-btn" aria-label="Previous" disabled>
+        <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+      </button>
+      <button id="btn-play" class="ctrl-btn ctrl-main" aria-label="Play/Pause" disabled>
+        <svg id="icon-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        <svg id="icon-pause" class="hidden" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+      </button>
+      <button id="btn-next" class="ctrl-btn" aria-label="Next" disabled>
+        <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+      </button>
+    </div>
+
+    <!-- Status Bar -->
+    <div id="status-bar" class="status-bar">
+      <span id="site-badge" class="site-badge hidden"></span>
+      <span id="discord-status" class="discord-status">Discord: v1.1</span>
+    </div>
+
+    <!-- Settings Section -->
+    <details class="section">
+      <summary class="section-header">Settings</summary>
+      <div id="settings-content" class="section-content">
+        <label class="toggle">
+          <input type="checkbox" id="toggle-soundcloud" checked>
+          <span class="toggle-slider"></span>
+          <span class="toggle-label">SoundCloud</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="toggle-youtube" checked>
+          <span class="toggle-slider"></span>
+          <span class="toggle-label">YouTube</span>
+        </label>
+      </div>
+    </details>
+
+    <!-- Footer -->
+    <div class="footer">
+      <a href="#" id="btn-options">⚙ Options</a>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

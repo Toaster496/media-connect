@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy — MediaConnect</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      max-width: 720px;
+      margin: 40px auto;
+      padding: 0 20px;
+      line-height: 1.6;
+      color: #e0e0e0;
+      background: #1a1a2e;
+    }
+    h1 { color: #7c83fd; border-bottom: 2px solid #7c83fd; padding-bottom: 8px; }
+    h2 { color: #96c7ff; margin-top: 32px; }
+    a { color: #7c83fd; }
+    code { background: #2a2a4a; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+    table { border-collapse: collapse; width: 100%; margin: 16px 0; }
+    th, td { border: 1px solid #3a3a5a; padding: 8px 12px; text-align: left; }
+    th { background: #2a2a4a; }
+    .tldr { background: #2a2a4a; border-left: 4px solid #7c83fd; padding: 16px; margin: 24px 0; border-radius: 0 8px 8px 0; }
+  </style>
+</head>
+<body>
+<h1>Privacy Policy for MediaConnect</h1>
+<p><strong>Last updated:</strong> 2026-06-19</p>
+
+<h2>Overview</h2>
+<p>MediaConnect is a Chrome extension that tracks media playback on SoundCloud and YouTube. It shows a now-playing dashboard with controls, album art, and progress information.</h2>
+
+<h2>What Data Does MediaConnect Collect?</h2>
+<p><strong>Short answer: MediaConnect collects almost nothing, and never sends data to external servers.</strong></p>
+
+<h3>Data Stored Locally (in your browser)</h3>
+<ol>
+  <li><strong>Your preferences</strong> — which sites you've enabled tracking for, YouTube filter preferences. Stored in <code>chrome.storage.sync</code> (synced across your Chrome devices if you have Chrome Sync enabled).</li>
+  <li><strong>Active media state</strong> — the title, artist, and playback state of the media currently playing. Stored in <code>chrome.storage.local</code> only (never leaves your device). This data is used to render the popup dashboard.</li>
+  <li><strong>Error logs</strong> — if something goes wrong, a small error log (max 50 entries) is stored locally for debugging. Never sent anywhere.</li>
+</ol>
+
+<h3>Data That Is NEVER Collected</h3>
+<ul>
+  <li>No browsing history</li>
+  <li>No analytics or telemetry</li>
+  <li>No user accounts</li>
+  <li>No passwords or cookies</li>
+  <li>No media content or audio/video data</li>
+  <li>No data sent to any external server</li>
+</ul>
+
+<h2>Third-Party Services</h2>
+<p>MediaConnect operates <strong>only</strong> on:</p>
+<ul>
+  <li><code>soundcloud.com</code> (if enabled by you)</li>
+  <li><code>youtube.com</code> (if enabled by you)</li>
+</ul>
+<p>The extension does not contact any other domains. No analytics SDKs, no CDN dependencies, no external APIs.</p>
+
+<h2>Content Scripts &amp; Permissions</h2>
+<table>
+  <tr><th>Permission</th><th>Why it's needed</th></tr>
+  <tr><td><code>storage</code></td><td>Save your site preferences and display current media state</td></tr>
+  <tr><td><code>tabs</code></td><td>Mediate messages between popup, background, and content scripts on your media tabs</td></tr>
+  <tr><td><code>scripting</code></td><td>(Re)inject content scripts when the extension updates</td></tr>
+  <tr><td><code>alarms</code></td><td>Maintain background service worker liveness in MV3</td></tr>
+</table>
+
+<h2>Discord Rich Presence (v1.1, optional)</h2>
+<p>A native messaging bridge for Discord Rich Presence is scaffolded. If you install the bridge:</p>
+<ul>
+  <li>Media title/artist is sent to a local desktop application</li>
+  <li>That application connects to Discord on your behalf</li>
+  <li>No data is sent through any intermediate server</li>
+</ul>
+
+<h2>Changes to This Policy</h2>
+<p>We will update this policy if data practices change. Any significant changes will be communicated via the extension update notes.</p>
+
+<h2>Contact</h2>
+<p>This extension is open source. Review the code, file issues, or contribute via the project repository.</p>
+
+<div class="tldr"><strong>TL;DR:</strong> All data stays on your device. No accounts, no servers, no tracking. Just media controls.</div>
+</body>
+</html>

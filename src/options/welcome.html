@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Welcome to MediaConnect</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #1a1a2e;
+      color: #e8e8e8;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 560px;
+      padding: 40px 24px;
+      text-align: center;
+    }
+    .logo {
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+    h1 {
+      font-size: 32px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .tagline {
+      color: #a0a0b0;
+      font-size: 16px;
+      margin-bottom: 32px;
+    }
+    .features {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 32px;
+      text-align: left;
+    }
+    .feature {
+      background: #0f3460;
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .feature-icon {
+      font-size: 24px;
+      margin-bottom: 8px;
+    }
+    .feature h3 {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .feature p {
+      font-size: 12px;
+      color: #a0a0b0;
+    }
+    .steps {
+      text-align: left;
+      background: #0f3460;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 32px;
+    }
+    .steps h2 {
+      font-size: 16px;
+      margin-bottom: 16px;
+    }
+    .step {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 12px;
+      align-items: flex-start;
+    }
+    .step-num {
+      background: #e94560;
+      color: white;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .step p {
+      font-size: 13px;
+      color: #a0a0b0;
+      padding-top: 4px;
+    }
+    .step strong {
+      color: #e8e8e8;
+    }
+    .btn-get-started {
+      display: inline-block;
+      background: #e94560;
+      color: white;
+      padding: 14px 32px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: background 0.15s ease;
+      cursor: pointer;
+      border: none;
+    }
+    .btn-get-started:hover {
+      background: #ff6b81;
+    }
+    .footer {
+      margin-top: 32px;
+      color: #6a6a7a;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="logo">⚡</div>
+    <h1>MediaConnect</h1>
+    <p class="tagline">Your music, your way. Beautiful now-playing for SoundCloud &amp; YouTube.</p>
+
+    <div class="features">
+      <div class="feature">
+        <div class="feature-icon">🎵</div>
+        <h3>SoundCloud</h3>
+        <p>Track what you're playing across SoundCloud</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">▶️</div>
+        <h3>YouTube</h3>
+        <p>Long-form videos only — no Shorts, Live, or Ads</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">🎛️</div>
+        <h3>Popup Dashboard</h3>
+        <p>Beautiful controls, album art, progress bar</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">🔒</div>
+        <h3>Private by Default</h3>
+        <p>No external servers. No analytics. 100% local.</p>
+      </div>
+    </div>
+
+    <div class="steps">
+      <h2>Get Started</h2>
+      <div class="step">
+        <div class="step-num">1</div>
+        <p><strong>Open SoundCloud or YouTube</strong> — navigate to any track or video</p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <p><strong>Click the MediaConnect icon</strong> in your browser toolbar</p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <p><strong>See your media</strong> — enjoy the now-playing dashboard with full controls</p>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <p><strong>Customize</strong> — click the options page to choose which sites to track</p>
+      </div>
+    </div>
+
+    <button class="btn-get-started" id="btn-start">Got it, let's go!</button>
+
+    <div class="footer">
+      <p>MediaConnect v1.0 — Built with ❤️ for music lovers</p>
+    </div>
+  </div>
+
+  <script src="welcome.js"></script>
+</body>
+</html>

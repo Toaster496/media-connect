@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediaConnect Options</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <h1>⚡ MediaConnect</h1>
+      <p class="subtitle">Now-playing dashboard for SoundCloud &amp; YouTube</p>
+    </header>
+
+    <!-- Tracked Sites -->
+    <section class="card">
+      <h2>Tracked Sites</h2>
+      <p class="desc">Enable media tracking for specific sites. Only enabled sites will be monitored.</p>
+      <div class="option-list">
+        <label class="option-row">
+          <div class="option-info">
+            <span class="site-icon sc">🎵</span>
+            <div>
+              <strong>SoundCloud</strong>
+              <span class="option-hint">Tracks, playlists, albums</span>
+            </div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="toggle-soundcloud" checked>
+            <span class="toggle-slider"></span>
+          </label>
+        </label>
+        <label class="option-row">
+          <div class="option-info">
+            <span class="site-icon yt">▶️</span>
+            <div>
+              <strong>YouTube</strong>
+              <span class="option-hint">Long-form videos only (no Shorts, Live, Ads)</span>
+            </div>
+          </label>
+          <label class="toggle">
+            <input type="checkbox" id="toggle-youtube" checked>
+            <span class="toggle-slider"></span>
+          </label>
+        </label>
+      </div>
+    </section>
+
+    <!-- YouTube Filters -->
+    <section class="card">
+      <h2>YouTube Filters</h2>
+      <p class="desc">Control what types of YouTube content are tracked.</p>
+      <div class="option-list">
+        <label class="option-row">
+          <div class="option-info">
+            <div>
+              <strong>Skip Shorts</strong>
+              <span class="option-hint">Ignore YouTube Shorts content</span>
+            </div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="toggle-skip-shorts" checked>
+            <span class="toggle-slider"></span>
+          </label>
+        </label>
+        <label class="option-row">
+          <div class="option-info">
+            <div>
+              <strong>Skip Live Streams</strong>
+              <span class="option-hint">Ignore live stream content</span>
+            </div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="toggle-skip-live" checked>
+            <span class="toggle-slider"></span>
+          </label>
+        </label>
+      </div>
+    </section>
+
+    <!-- Privacy -->
+    <section class="card">
+      <h2>Privacy</h2>
+      <p class="desc">MediaConnect never sends data to external servers. All processing happens locally in your browser.</p>
+      <div class="privacy-list">
+        <div class="privacy-item">
+          <span class="privacy-icon">✅</span>
+          <span>No external API calls for core functionality</span>
+        </div>
+        <div class="privacy-item">
+          <span class="privacy-icon">✅</span>
+          <span>No analytics or telemetry</span>
+        </div>
+        <div class="privacy-item">
+          <span class="privacy-icon">✅</span>
+          <span>Settings synced via Chrome Sync only</span>
+        </div>
+        <div class="privacy-item">
+          <span class="privacy-icon">✅</span>
+          <span>Open source — inspect the code anytime</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Discord (v1.1) -->
+    <section class="card card-future">
+      <h2>Discord Rich Presence <span class="badge">v1.1</span></h2>
+      <p class="desc">Show what you're listening to on Discord. Requires a native messaging bridge (coming in v1.1).</p>
+      <div class="coming-soon">
+        <p>🔧 This feature is coming in a future update.</p>
+        <p class="option-hint">The extension works fully without Discord integration.</p>
+      </div>
+    </section>
+
+    <!-- Debug -->
+    <section class="card">
+      <h2>Debug</h2>
+      <details class="debug-section">
+        <summary>Error Log</summary>
+        <div id="error-log" class="error-log">
+          <p class="option-hint">No errors logged.</p>
+        </div>
+      </details>
+    </section>
+
+    <!-- Reset -->
+    <section class="card card-danger">
+      <h2>Reset</h2>
+      <p class="desc">Reset all settings to defaults. This cannot be undone.</p>
+      <button id="btn-reset" class="btn btn-danger">Reset All Settings</button>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <span id="version"></span>
+      <a href="#" id="link-privacy">Privacy Policy</a>
+    </footer>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>

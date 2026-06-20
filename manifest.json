@@ -1,0 +1,52 @@
+{
+  "manifest_version": 3,
+  "name": "MediaConnect",
+  "version": "1.0.0",
+  "description": "Beautiful now-playing dashboard for SoundCloud and YouTube. Track media, control playback, view album art.",
+  "permissions": ["storage", "tabs", "scripting", "alarms"],
+  "host_permissions": [
+    "https://*.soundcloud.com/*",
+    "https://*.youtube.com/*"
+  ],
+  "background": {
+    "service_worker": "background/background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://*.soundcloud.com/*"],
+      "js": ["content/soundcloud.bundle.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://*.youtube.com/*"],
+      "exclude_matches": ["https://music.youtube.com/*"],
+      "js": ["content/youtube.bundle.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
+    "default_title": "MediaConnect"
+  },
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["content/page-world.js"],
+      "matches": ["https://*.soundcloud.com/*", "https://*.youtube.com/*"]
+    }
+  ]
+}

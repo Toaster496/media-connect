@@ -1,0 +1,6 @@
+node_modules/
+dist/
+coverage/
+media-connect-v1.0.0.zip
+*.log
+.DS_Store
