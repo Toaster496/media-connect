@@ -103,13 +103,43 @@
       </div>
     </section>
 
-    <!-- Discord (v1.1) -->
-    <section class="card card-future">
-      <h2>Discord Rich Presence <span class="badge">v1.1</span></h2>
-      <p class="desc">Show what you're listening to on Discord. Requires a native messaging bridge (coming in v1.1).</p>
-      <div class="coming-soon">
-        <p>🔧 This feature is coming in a future update.</p>
-        <p class="option-hint">The extension works fully without Discord integration.</p>
+    <!-- Discord Rich Presence -->
+    <section class="card" id="discord-section">
+      <h2>Discord Rich Presence</h2>
+      <p class="desc">Show what you're listening to or watching on your Discord profile. Requires the Discord desktop app to be running.</p>
+      <div class="option-list">
+        <label class="option-row">
+          <div class="option-info">
+            <div>
+              <strong>Enable Discord Rich Presence</strong>
+              <span class="option-hint">Show media status on your Discord profile</span>
+            </div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="toggle-discord">
+            <span class="toggle-slider"></span>
+          </label>
+        </label>
+        <div class="option-row option-row-full">
+          <div class="option-info" style="width:100%">
+            <div>
+              <strong>Discord Application Client ID</strong>
+              <span class="option-hint">Register at <a href="https://discord.com/developers/applications" target="_blank" rel="noopener">discord.com/developers</a> → New Application → copy the Application ID</span>
+            </div>
+          </div>
+        </div>
+        <div class="option-row option-row-full">
+          <input type="text" id="discord-client-id" class="text-input" placeholder="e.g. 1234567890123456789" spellcheck="false" autocomplete="off">
+        </div>
+        <div class="option-row">
+          <div class="option-info">
+            <div>
+              <strong>Status</strong>
+              <span class="option-hint" id="discord-status-text">Not configured</span>
+            </div>
+          </div>
+          <button id="btn-discord-test" class="btn btn-sm">Test Connection</button>
+        </div>
       </div>
     </section>
 

@@ -1,33 +1,49 @@
 /**
  * Discord bridge unit tests.
- * Tests protocol framing and state management without a real native host.
- * Uses jest-chrome Proxy for chrome.runtime.connectNative mock.
+ * Tests WebSocket connection framing and state management.
  */
 
 import { chrome } from 'jest-chrome';
 globalThis.chrome = chrome;
 
-let postMessageCalls = [];
-let connectNativeCalls = [];
-let currentPort = null;
+// Mock WebSocket
+let mockWsInstance = null;
+let mockWsHandlers = {};
 
-// Create a mock port that records calls
-function createMockPort() {
-  return {
-    onMessage: { addListener: () => {}, removeListener: () => {} },
-    onDisconnect: { addListener: () => {}, removeListener: () => {} },
-    postMessage: (...args) => { postMessageCalls.push(args); },
-    disconnect: () => {},
-  };
+class MockWebSocket {
+  constructor(url) {
+    mockWsInstance = this;
+    mockWsHandlers = {};
+    this.readyState = 0; // CONNECTING
+    this.url = url;
+    // Simulate async open
+    setTimeout(() => {
+      this.readyState = 1; // OPEN
+      if (mockWsHandlers.open) mockWsHandlers.open();
+    }, 0);
+  }
+  set onopen(fn) { mockWsHandlers.open = fn; }
+  set onmessage(fn) { mockWsHandlers.message = fn; }
+  set onclose(fn) { mockWsHandlers.close = fn; }
+  set onerror(fn) { mockWsHandlers.error = fn; }
+  send(data) {
+    // Record sent frames
+    if (!globalThis.__discordSentFrames) globalThis.__discordSentFrames = [];
+    globalThis.__discordSentFrames.push(data);
+  }
+  close() {
+    this.readyState = 3; // CLOSED
+    if (mockWsHandlers.close) mockWsHandlers.close();
+  }
 }
 
-// Override connectNative on the jest-chrome Proxy to return our mock port
-// and record calls. The Proxy auto-wraps this in a mock function.
-chrome.runtime.connectNative = ((...args) => {
-  connectNativeCalls.push(args);
-  currentPort = createMockPort();
-  return currentPort;
-});
+globalThis.WebSocket = MockWebSocket;
+// Static constants (match real WebSocket)
+globalThis.WebSocket.CONNECTING = 0;
+globalThis.WebSocket.OPEN = 1;
+globalThis.WebSocket.CLOSING = 2;
+globalThis.WebSocket.CLOSED = 3;
+globalThis.__discordSentFrames = [];
 
 // Import after setting up mocks
 const {
@@ -40,25 +56,34 @@ const {
 
 describe('discord-bridge', () => {
   beforeEach(() => {
-    connectNativeCalls = [];
-    postMessageCalls = [];
-    currentPort = createMockPort();
+    globalThis.__discordSentFrames = [];
+    mockWsInstance = null;
+    mockWsHandlers = {};
     disconnect();
   });
 
   describe('connect', () => {
-    test('creates native port and sends handshake', () => {
+    test('creates WebSocket to localhost:6463', () => {
       connect();
-      expect(connectNativeCalls.length).toBe(1);
-      expect(connectNativeCalls[0][0]).toBe('com.mediaconnect.bridge');
-      expect(postMessageCalls.length).toBeGreaterThan(0);
+      expect(mockWsInstance).not.toBeNull();
+      expect(mockWsInstance.url).toBe('ws://127.0.0.1:6463');
+    });
+
+    test('sends handshake on open', async () => {
+      connect();
+      // Wait for the simulated open event
+      await new Promise((r) => setTimeout(r, 10));
+      expect(globalThis.__discordSentFrames.length).toBeGreaterThan(0);
+      const handshake = JSON.parse(globalThis.__discordSentFrames[0]);
+      expect(handshake.v).toBe(1);
+      expect(handshake.client_id).toBeDefined();
     });
 
     test('does not connect if already connected', () => {
       connect();
-      const callCount = connectNativeCalls.length;
+      const instance1 = mockWsInstance;
       connect();
-      expect(connectNativeCalls.length).toBe(callCount);
+      expect(mockWsInstance).toBe(instance1);
     });
   });
 
@@ -78,6 +103,27 @@ describe('discord-bridge', () => {
     test('returns false when not connected', async () => {
       const result = await setActivity({ details: 'Test' });
       expect(result).toBe(false);
+    });
+
+    test('sends SET_ACTIVITY frame when connected', async () => {
+      connect();
+      await new Promise((r) => setTimeout(r, 10));
+      // Simulate Discord READY response
+      if (mockWsHandlers.message) {
+        mockWsHandlers.message({
+          data: JSON.stringify({ op: 1, t: 'READY' }),
+        });
+      }
+      globalThis.__discordSentFrames = [];
+      await setActivity({
+        details: 'Test Song',
+        state: 'Test Artist',
+        activityType: 2,
+      });
+      expect(globalThis.__discordSentFrames.length).toBeGreaterThan(0);
+      const frame = JSON.parse(globalThis.__discordSentFrames[0]);
+      expect(frame.cmd).toBe('SET_ACTIVITY');
+      expect(frame.args.activity.details).toBe('Test Song');
     });
   });
 

@@ -41,9 +41,11 @@ describe('constants', () => {
     expect(STORAGE.ERROR_LOG).toBe('errorLog');
   });
 
-  test('DISCORD config for v1.1', () => {
-    expect(DISCORD.BRIDGE_HOST).toBe('com.mediaconnect.bridge');
-    expect(DISCORD.PROTOCOL_VERSION).toBeDefined();
+  test('DISCORD config', () => {
+    expect(DISCORD.CLIENT_ID).toBe('YOUR_DISCORD_APP_CLIENT_ID');
+    expect(DISCORD.IPC_PORT).toBe(6463);
+    expect(DISCORD.ACTIVITY_TYPE_LISTENING).toBe(2);
+    expect(DISCORD.ACTIVITY_TYPE_WATCHING).toBe(3);
   });
 
   test('site matchPatterns are valid', () => {

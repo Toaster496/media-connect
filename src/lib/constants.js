@@ -55,6 +55,8 @@ export const DEFAULTS = {
   },
   youtubeSkipShorts: true,
   youtubeSkipLive: true,
+  discordEnabled: false,
+  discordClientId: '',
   privacy: {
     incognitoTracking: false,
   },
@@ -73,10 +75,16 @@ export const STORAGE = {
   FIRST_RUN: 'firstRun',
 };
 
-// ── Discord Bridge (v1.1 scaffold) ──
+// ── Discord Rich Presence ──
+// To enable: register a Discord application at https://discord.com/developers/applications
+// and paste the Client ID below. The app name and artwork will appear in Discord.
 export const DISCORD = {
-  BRIDGE_HOST: 'com.mediaconnect.bridge',
-  PROTOCOL_VERSION: '1.0.0',
+  CLIENT_ID: 'YOUR_DISCORD_APP_CLIENT_ID', // ← replace with your app's Client ID
+  // Discord IPC ports: 6463-6472 (tried in order)
+  IPC_PORT: 6463,
+  // Activity type: 0=Playing, 1=Streaming, 2=Listening, 3=Watching, 4=Competing, 5=Custom
+  ACTIVITY_TYPE_LISTENING: 2,
+  ACTIVITY_TYPE_WATCHING: 3,
 };
 
 // ── Timing ──

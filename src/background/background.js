@@ -3,13 +3,20 @@
  * Manages multi-tab media state, handles messages, controls optional Discord bridge.
  */
 
-import { MSG, STORAGE, SITES } from '../lib/constants.js';
+import { MSG, STORAGE, SITES, DISCORD } from '../lib/constants.js';
 import {
   getRuntimeState,
   setRuntimeState,
   logError,
   getSettings,
 } from '../lib/storage.js';
+import {
+  connect as discordConnect,
+  disconnect as discordDisconnect,
+  isConnected as discordIsConnected,
+  setActivity as discordSetActivity,
+  clearActivity as discordClearActivity,
+} from '../lib/discord-bridge.js';
 
 // ── State ──
 const tabStates = new Map(); // tabId → { tabId, media, lastUpdate }
@@ -66,6 +73,60 @@ async function updateActiveState() {
     activeMedia: newActiveMedia,
     activeTabId: newActiveTabId,
   });
+
+  // Update Discord Rich Presence
+  updateDiscordPresence(newActiveMedia);
+}
+
+// ── Discord Test ──
+
+async function handleDiscordTest(clientId) {
+  if (!clientId) return { ok: false, error: 'No Client ID provided' };
+  try {
+    discordEnabled = true;
+    discordConnect({ clientId });
+    // Wait up to 5 seconds for connection
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    if (discordIsConnected()) {
+      return { ok: true };
+    }
+    return { ok: false, error: 'Could not connect — is Discord running?' };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}
+
+// ── Discord Rich Presence ──
+
+let discordEnabled = false;
+
+async function updateDiscordPresence(media) {
+  if (!discordEnabled) return;
+
+  if (!media || !media.title) {
+    if (discordIsConnected()) {
+      await discordClearActivity();
+    }
+    return;
+  }
+
+  if (!discordIsConnected()) {
+    discordConnect();
+    return;
+  }
+
+  const isYouTube = media.site === SITES.YOUTUBE.id;
+  await discordSetActivity({
+    details: media.title,
+    state: media.artist || (isYouTube ? 'YouTube' : 'SoundCloud'),
+    currentTime: media.currentTime,
+    artwork: media.artwork,
+    url: media.url,
+    buttonLabel: isYouTube ? 'Watch on YouTube' : 'Listen on SoundCloud',
+    activityType: isYouTube
+      ? DISCORD.ACTIVITY_TYPE_WATCHING
+      : DISCORD.ACTIVITY_TYPE_LISTENING,
+  });
 }
 
 let storageTimer = null;
@@ -102,6 +163,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         .then(sendResponse)
         .catch((err) => sendResponse({ ok: false, error: err.message }));
       return true; // async response
+    }
+
+    case 'DISCORD_TEST': {
+      handleDiscordTest(msg.clientId)
+        .then(sendResponse)
+        .catch((err) => sendResponse({ ok: false, error: err.message }));
+      return true;
     }
 
     default:
@@ -287,14 +355,29 @@ chrome.runtime.onSuspend.addListener(async () => {
   });
 });
 
-// ── Alarm for Discord Reconnect (v1.1) ──
-// Currently just a no-op since Discord is disabled in v1.0
+// ── Discord Integration ──
+
+async function initDiscord() {
+  const settings = await getSettings();
+  // Discord is enabled when user has set a valid client ID in settings
+  // and Discord is running locally
+  const savedClientId = settings.discordClientId;
+  if (savedClientId && savedClientId !== 'YOUR_DISCORD_APP_CLIENT_ID') {
+    discordEnabled = true;
+    // Update the client ID in the bridge
+    discordConnect({ clientId: savedClientId });
+  }
+}
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === 'discord-ping') {
-    // v1.1: ping bridge to check connection health
+    // Reconnect if Discord was closed and re-opened
+    if (discordEnabled && !discordIsConnected()) {
+      discordConnect();
+    }
   }
 });
 
 // ── Initialize ──
 recoverState();
+initDiscord();

@@ -162,14 +162,37 @@ els.btnOptions.addEventListener('click', (e) => {
   chrome.runtime.openOptionsPage();
 });
 
+// ── Discord Status ──
+
+function renderDiscordStatus(status) {
+  const label = {
+    connected: 'Discord: ✓',
+    disconnected: 'Discord: ✗',
+    disabled: 'Discord: —',
+    not_installed: 'Discord: not installed',
+    discord_closed: 'Discord: closed',
+  };
+  els.discordStatus.textContent = label[status] || 'Discord: —';
+}
+
 // ── Listen for State Changes ──
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && changes.activeMedia) {
-    render(changes.activeMedia.newValue);
+  if (area === 'local') {
+    if (changes.activeMedia) {
+      render(changes.activeMedia.newValue);
+    }
+    if (changes.discordStatus) {
+      renderDiscordStatus(changes.discordStatus.newValue);
+    }
   }
 });
 
 // ── Init ──
 loadState();
 loadSettings();
+
+// Load Discord status
+chrome.storage.local.get(['discordStatus'], (result) => {
+  renderDiscordStatus(result.discordStatus || 'disabled');
+});

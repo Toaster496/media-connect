@@ -21,6 +21,8 @@ function validateSettings(raw) {
     enabledSites,
     youtubeSkipShorts: Boolean(raw.youtubeSkipShorts ?? DEFAULTS.youtubeSkipShorts),
     youtubeSkipLive: Boolean(raw.youtubeSkipLive ?? DEFAULTS.youtubeSkipLive),
+    discordEnabled: Boolean(raw.discordEnabled ?? DEFAULTS.discordEnabled),
+    discordClientId: typeof raw.discordClientId === 'string' ? raw.discordClientId : DEFAULTS.discordClientId,
     privacy: {
       incognitoTracking: Boolean(
         raw.privacy?.incognitoTracking ?? DEFAULTS.privacy.incognitoTracking
@@ -54,6 +56,10 @@ export async function updateSetting(key, value) {
   } else if (key.startsWith('privacy.')) {
     const subKey = key.split('.')[1];
     settings.privacy[subKey] = value;
+  } else if (key === 'discordEnabled') {
+    settings.discordEnabled = value;
+  } else if (key === 'discordClientId') {
+    settings.discordClientId = value;
   }
   await saveSettings(settings);
   return settings;

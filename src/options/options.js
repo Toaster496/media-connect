@@ -1,6 +1,7 @@
 /**
  * Options page script.
  * Loads/saves settings, handles toggle changes, error log viewer, reset.
+ * Manages Discord Rich Presence configuration.
  */
 
 import { getSettings, saveSettings, logError } from '../lib/storage.js';
@@ -13,6 +14,10 @@ const els = {
   toggleYoutube: $('toggle-youtube'),
   toggleSkipShorts: $('toggle-skip-shorts'),
   toggleSkipLive: $('toggle-skip-live'),
+  toggleDiscord: $('toggle-discord'),
+  discordClientId: $('discord-client-id'),
+  discordStatusText: $('discord-status-text'),
+  btnDiscordTest: $('btn-discord-test'),
   errorLog: $('error-log'),
   btnReset: $('btn-reset'),
   version: $('version'),
@@ -28,6 +33,21 @@ async function loadSettings() {
   els.toggleYoutube.checked = settings.enabledSites.youtube;
   els.toggleSkipShorts.checked = settings.youtubeSkipShorts;
   els.toggleSkipLive.checked = settings.youtubeSkipLive;
+
+  // Discord
+  els.toggleDiscord.checked = settings.discordEnabled || false;
+  els.discordClientId.value = settings.discordClientId || '';
+  updateDiscordStatus(settings.discordEnabled, settings.discordClientId);
+}
+
+function updateDiscordStatus(enabled, clientId) {
+  if (!enabled) {
+    els.discordStatusText.textContent = 'Disabled';
+  } else if (!clientId || clientId === 'YOUR_DISCORD_APP_CLIENT_ID') {
+    els.discordStatusText.textContent = 'Enter a Client ID to enable';
+  } else {
+    els.discordStatusText.textContent = 'Configured — will connect when Discord is running';
+  }
 }
 
 // ── Save Handlers ──
@@ -54,6 +74,45 @@ els.toggleSkipLive.addEventListener('change', async (e) => {
   const settings = await getSettings();
   settings.youtubeSkipLive = e.target.checked;
   await saveSettings(settings);
+});
+
+// ── Discord Handlers ──
+
+els.toggleDiscord.addEventListener('change', async (e) => {
+  const settings = await getSettings();
+  settings.discordEnabled = e.target.checked;
+  await saveSettings(settings);
+  updateDiscordStatus(settings.discordEnabled, settings.discordClientId);
+});
+
+els.discordClientId.addEventListener('change', async (e) => {
+  const settings = await getSettings();
+  settings.discordClientId = e.target.value.trim();
+  await saveSettings(settings);
+  updateDiscordStatus(settings.discordEnabled, settings.discordClientId);
+});
+
+els.btnDiscordTest.addEventListener('click', async () => {
+  const clientId = els.discordClientId.value.trim();
+  if (!clientId) {
+    alert('Enter a Discord Client ID first.');
+    return;
+  }
+  els.discordStatusText.textContent = 'Testing...';
+  // Send a test message to the background to attempt a Discord connection
+  try {
+    const response = await chrome.runtime.sendMessage({
+      type: 'DISCORD_TEST',
+      clientId,
+    });
+    if (response?.ok) {
+      els.discordStatusText.textContent = 'Connected!';
+    } else {
+      els.discordStatusText.textContent = response?.error || 'Connection failed — is Discord running?';
+    }
+  } catch {
+    els.discordStatusText.textContent = 'Extension not responding — try reloading';
+  }
 });
 
 // ── Error Log ──

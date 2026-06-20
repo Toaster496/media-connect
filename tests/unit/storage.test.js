@@ -33,6 +33,8 @@ describe('storage', () => {
       expect(settings.enabledSites.youtube).toBe(true);
       expect(settings.youtubeSkipShorts).toBe(true);
       expect(settings.youtubeSkipLive).toBe(true);
+      expect(settings.discordEnabled).toBe(false);
+      expect(settings.discordClientId).toBe('');
     });
 
     test('loads stored settings', async () => {
@@ -45,6 +47,8 @@ describe('storage', () => {
               enabledSites: { soundcloud: false, youtube: true },
               youtubeSkipShorts: false,
               youtubeSkipLive: true,
+              discordEnabled: true,
+              discordClientId: '1234567890123456789',
               privacy: { incognitoTracking: false },
             };
           }
@@ -55,6 +59,8 @@ describe('storage', () => {
       expect(settings.enabledSites.soundcloud).toBe(false);
       expect(settings.enabledSites.youtube).toBe(true);
       expect(settings.youtubeSkipShorts).toBe(false);
+      expect(settings.discordEnabled).toBe(true);
+      expect(settings.discordClientId).toBe('1234567890123456789');
     });
 
     test('rejects unknown site IDs', async () => {
@@ -138,12 +144,48 @@ describe('storage', () => {
             enabledSites: { soundcloud: true, youtube: true },
             youtubeSkipShorts: true,
             youtubeSkipLive: true,
+            discordEnabled: false,
+            discordClientId: '',
             privacy: { incognitoTracking: false },
           },
         });
       });
       const result = await updateSetting('unknownKey', 'value');
       expect(result.unknownKey).toBeUndefined();
+    });
+
+    test('updates discordEnabled', async () => {
+      chrome.storage.sync.get.mockImplementation(() => {
+        return Promise.resolve({
+          settings: {
+            enabledSites: { soundcloud: true, youtube: true },
+            youtubeSkipShorts: true,
+            youtubeSkipLive: true,
+            discordEnabled: false,
+            discordClientId: '',
+            privacy: { incognitoTracking: false },
+          },
+        });
+      });
+      const result = await updateSetting('discordEnabled', true);
+      expect(result.discordEnabled).toBe(true);
+    });
+
+    test('updates discordClientId', async () => {
+      chrome.storage.sync.get.mockImplementation(() => {
+        return Promise.resolve({
+          settings: {
+            enabledSites: { soundcloud: true, youtube: true },
+            youtubeSkipShorts: true,
+            youtubeSkipLive: true,
+            discordEnabled: false,
+            discordClientId: '',
+            privacy: { incognitoTracking: false },
+          },
+        });
+      });
+      const result = await updateSetting('discordClientId', '9876543210987654321');
+      expect(result.discordClientId).toBe('9876543210987654321');
     });
   });
 });

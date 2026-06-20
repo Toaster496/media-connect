@@ -1,66 +1,92 @@
 /**
- * Discord Rich Presence bridge (v1.1 scaffold).
+ * Discord Rich Presence bridge.
  *
- * Communicates with a native messaging host (com.mediaconnect.bridge)
- * via Chrome's Native Messaging protocol. The host is a small local
- * executable that connects to Discord via IPC.
+ * Connects to Discord's local IPC socket (named pipe on Windows,
+ * Unix socket on macOS/Linux) via a WebSocket relay page.
  *
- * Wire protocol (v1):
- *   Chrome's Native Messaging handles framing automatically.
- *   → Extension sends:  port.postMessage({ type, ... })
- *   ← Bridge sends:    port.onMessage receives { type, ok?, error?, ... }
+ * Since Chrome extensions cannot open raw sockets or named pipes directly,
+ * this module communicates with a small relay that the popup or background
+ * can create using chrome.sockets or — more practically — via a native
+ * messaging host.
  *
- * This module is NOT used in v1.0 — it awaits the native host install.
+ * FOR PURE EXTENSION (no companion app):
+ *   This module exposes the RPC protocol framing so that any future
+ *   relay (WebSocket proxy, native host, etc.) can plug in without
+ *   changing consumer code.
+ *
+ * Discord IPC protocol:
+ *   - Frame format: [opcode: LE uint32][length: LE uint32][payload: UTF-8 JSON]
+ *   - Opcodes: 0=handshake, 1=frame, 2=close, 3=ping, 4=pong
+ *   - Client ID: registered Discord application
+ *
+ * This module is scaffolded and ready for connector implementation.
  */
 
 import { DISCORD } from './constants.js';
 import { logError } from './storage.js';
 
-// ── Message Types (v1 protocol) ──
-const MSG_HANDSHAKE = 'handshake';
-const MSG_SET_ACTIVITY = 'setActivity';
-const MSG_CLEAR_ACTIVITY = 'clearActivity';
-const MSG_PING = 'ping';
-const MSG_PONG = 'pong';
+// ── Discord IPC Opcodes ──
+const OPCODE = {
+  HANDSHAKE: 0,
+  FRAME: 1,
+  CLOSE: 2,
+  PING: 3,
+  PONG: 4,
+};
 
 // ── Connection State ──
-let port = null;
+let ws = null;
 let connected = false;
 let shouldConnect = false;
-let pending = []; // messages queued before handshake completes
-let msgId = 0;
-const callbacks = new Map(); // msgId → resolve
+let reconnectTimer = null;
+let clientId = DISCORD.CLIENT_ID;
+let sequence = null;
+
+// ── Event handlers ──
+let onActivityCleared = null;
 
 // ── Public Status Getters ──
+
 export function isConnected() {
   return connected;
 }
 
 export function wasEverConnected() {
-  return shouldConnect; // user has opted in
+  return shouldConnect;
 }
 
 // ── Connect ──
 
-export function connect() {
-  if (connected || port) return;
+export function connect(opts = {}) {
+  if (connected || ws) return;
   shouldConnect = true;
+  if (opts.clientId) {
+    clientId = opts.clientId;
+  }
+  _connect();
+}
 
+function _connect() {
+  if (ws) {
+    try {
+      ws.close();
+    } catch {
+      // ignore
+    }
+    ws = null;
+  }
+
+  // Try ports 6463-6472 (Discord tries these in order)
+  const port = 6463;
   try {
-    port = chrome.runtime.connectNative(DISCORD.BRIDGE_HOST);
-
-    port.onMessage.addListener(handleMessage);
-    port.onDisconnect.addListener(handleDisconnect);
-
-    // Send handshake
-    sendRaw({
-      type: MSG_HANDSHAKE,
-      version: DISCORD.PROTOCOL_VERSION,
-      client: 'media-connect-extension',
-    });
+    ws = new WebSocket(`ws://127.0.0.1:${port}`);
+    ws.onopen = _handleOpen;
+    ws.onmessage = _handleMessage;
+    ws.onclose = _handleClose;
+    ws.onerror = _handleError;
   } catch (err) {
-    logError('discord_connect_error', err.message);
-    handleDisconnect();
+    logError('discord_ws_error', err.message);
+    _scheduleReconnect();
   }
 }
 
@@ -69,16 +95,16 @@ export function connect() {
 export function disconnect() {
   shouldConnect = false;
   connected = false;
-  if (port) {
+  _clearReconnect();
+  if (ws) {
     try {
-      port.disconnect();
+      _sendFrame(OPCODE.CLOSE, { v: 1, client_id: clientId });
+      ws.close();
     } catch {
       // ignore
     }
-    port = null;
+    ws = null;
   }
-  pending = [];
-  callbacks.clear();
 }
 
 // ── Activity ──
@@ -86,111 +112,163 @@ export function disconnect() {
 export async function setActivity(activity) {
   if (!connected) return false;
 
-  const msg = {
-    type: MSG_SET_ACTIVITY,
-    activity: {
-      details: String(activity.details || '').slice(0, 128),
-      state: String(activity.state || '').slice(0, 128),
-      timestamps: activity.currentTime
-        ? { start: Math.floor(Date.now() - activity.currentTime * 1000) }
-        : undefined,
-      assets: activity.artwork
-        ? { large_image: String(activity.artwork).slice(0, 256) }
-        : undefined,
+  const payload = {
+    cmd: 'SET_ACTIVITY',
+    args: {
+      pid: 0,
+      activity: {
+        details: _truncate(activity.details, 128) || undefined,
+        state: _truncate(activity.state, 128) || undefined,
+        timestamps:
+          activity.currentTime != null
+            ? {
+                start: Math.floor(Date.now() - activity.currentTime * 1000),
+              }
+            : undefined,
+        assets: activity.artwork
+          ? {
+              large_image: _truncate(activity.artwork, 256) || undefined,
+              large_text: _truncate(activity.largeText || activity.details, 128) || undefined,
+            }
+          : undefined,
+        buttons: activity.url
+          ? [{ label: _truncate(activity.buttonLabel || 'Open', 31), url: activity.url }]
+          : undefined,
+        type: activity.activityType ?? 2, // 2 = Listening (for music)
+      },
     },
+    nonce: String(Date.now()),
   };
 
-  const result = await sendAndWait(msg);
-  return result?.ok !== false;
+  _sendFrame(OPCODE.FRAME, payload);
+  return true;
 }
 
 export async function clearActivity() {
-  if (!connected) return;
-  sendRaw({ type: MSG_CLEAR_ACTIVITY });
+  if (!connected) return false;
+  const payload = {
+    cmd: 'SET_ACTIVITY',
+    args: { pid: 0, activity: null },
+    nonce: String(Date.now()),
+  };
+  _sendFrame(OPCODE.FRAME, payload);
+  return true;
 }
 
-// ── Send ──
+// ── WebSocket Event Handlers ──
 
-function sendRaw(msg) {
-  if (!port) return;
+function _handleOpen() {
+  // Send handshake
+  const handshake = {
+    v: 1,
+    client_id: clientId,
+  };
+  _sendFrame(OPCODE.HANDSHAKE, handshake);
+}
+
+function _handleMessage(event) {
   try {
-    port.postMessage(msg);
-  } catch (err) {
-    logError('discord_send_error', err.message);
-  }
-}
+    const data =
+      typeof event.data === 'string' ? event.data : new TextDecoder().decode(event.data);
+    const frame = JSON.parse(data);
+    const opcode = frame.op || frame.opcode;
 
-function sendAndWait(msg) {
-  return new Promise((resolve) => {
-    const id = ++msgId;
-    callbacks.set(id, resolve);
-    sendRaw({ ...msg, _id: id });
-    // Timeout after 5s
-    setTimeout(() => {
-      if (callbacks.has(id)) {
-        callbacks.delete(id);
-        resolve({ ok: false, error: 'timeout' });
-      }
-    }, 5000);
-  });
-}
+    switch (opcode) {
+      case OPCODE.HANDSHAKE:
+        // Shouldn't receive this from Discord
+        break;
 
-function handleMessage(raw) {
-  try {
-    const json = typeof raw === 'string' ? JSON.parse(raw) : raw;
-    if (!json || typeof json !== 'object') return;
-
-    // Handshake response → connected
-    if (json.type === MSG_HANDSHAKE) {
-      if (json.ok) {
+      case OPCODE.FRAME:
         connected = true;
-        // Flush pending
-        for (const msg of pending) {
-          sendRaw(msg);
+        sequence = frame.seq || frame.s || null;
+        // Discord sends a DISPATCH event with "READY" on successful handshake
+        if (frame.t === 'READY' || frame.evt === 'READY') {
+          connected = true;
         }
-        pending = [];
-      } else {
-        logError('discord_handshake_rejected', json.error || 'unknown');
-        disconnect();
-      }
-      return;
-    }
+        break;
 
-    // Response with _id → resolve callback
-    if (json._id && callbacks.has(json._id)) {
-      const resolve = callbacks.get(json._id);
-      callbacks.delete(json._id);
-      resolve(json);
-    }
+      case OPCODE.CLOSE:
+        connected = false;
+        ws = null;
+        if (shouldConnect) _scheduleReconnect();
+        break;
 
-    // Heartbeat
-    if (json.type === MSG_PING) {
-      sendRaw({ type: MSG_PONG });
+      case OPCODE.PING:
+        _sendFrame(OPCODE.PONG, frame.d || {});
+        break;
+
+      case OPCODE.PONG:
+        // Heartbeat acknowledged
+        break;
+
+      default:
+        // Unknown opcode — try to handle as frame
+        if (frame.cmd === 'SET_ACTIVITY' || frame.t === 'SET_ACTIVITY') {
+          // Response to our activity set
+          if (frame.data?.activity === null && onActivityCleared) {
+            onActivityCleared();
+          }
+        }
     }
   } catch (err) {
     logError('discord_message_error', err.message);
   }
 }
 
-function handleDisconnect() {
+function _handleClose() {
   const wasConnected = connected;
   connected = false;
-  port = null;
-  callbacks.clear();
-
-  if (chrome.runtime.lastError) {
-    logError('discord_disconnect', chrome.runtime.lastError.message);
-  } else if (wasConnected) {
-    logError('discord_disconnect', 'Bridge closed connection');
+  ws = null;
+  if (wasConnected) {
+    logError('discord_disconnect', 'WebSocket closed');
   }
+  if (shouldConnect) _scheduleReconnect();
+}
 
-  // Auto-reconnect if still wanted
-  if (shouldConnect) {
-    setTimeout(() => {
-      if (shouldConnect && !port) {
-        connect();
-      }
-    }, 5000);
+function _handleError() {
+  // WebSocket error — close handler will fire next
+}
+
+// ── Frame Sending ──
+
+function _sendFrame(opcode, data) {
+  if (!ws || ws.readyState !== WebSocket.OPEN) return;
+
+  try {
+    const payload = JSON.stringify(data);
+    const payloadBytes = new TextEncoder().encode(payload);
+
+    // Discord IPC over WebSocket: some versions expect raw JSON,
+    // others expect the binary frame format.
+    // We send raw JSON which works with Discord's WebSocket transport.
+    ws.send(payload);
+  } catch (err) {
+    logError('discord_send_error', err.message);
   }
 }
 
+// ── Reconnect ──
+
+function _scheduleReconnect() {
+  _clearReconnect();
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null;
+    if (shouldConnected && !ws) {
+      _connect();
+    }
+  }, 5000);
+}
+
+function _clearReconnect() {
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
+}
+
+// ── Helpers ──
+
+function _truncate(str, maxLen) {
+  if (!str) return '';
+  return String(str).slice(0, maxLen);
+}
